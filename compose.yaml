@@ -1,0 +1,44 @@
+name: local-cache-lab
+
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql://lab:lab@postgres:5432/cache_lab
+      MEMCACHED_HOST: memcached
+      MEMCACHED_PORT: "11211"
+      CACHE_TTL_SECONDS: "${CACHE_TTL_SECONDS:-30}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      memcached:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cache_lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-products.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "cache_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  memcached:
+    image: memcached:1.6-alpine
+    command: ["-m", "${MEMCACHED_MEMORY_MB:-8}", "-U", "0"]
+
+volumes:
+  db-data:
