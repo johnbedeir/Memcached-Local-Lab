@@ -5,6 +5,6 @@ CREATE TABLE products (
 );
 
 INSERT INTO products (name, price_cents) VALUES
-    ('Mechanical Keyboard', 7900),
+    ('Mechanical Keyboard', 5000),
     ('Wireless Mouse', 3500),
-    ('USB-C Hub', 4900);
+    ('USB-C Hub', 7000);
